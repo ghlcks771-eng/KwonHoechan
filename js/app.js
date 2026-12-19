@@ -1256,6 +1256,8 @@
     });
   }
 
+  const CALC_KEYWORD = "계산기";
+
   function renderSearch(query, page, filterType) {
     if (!query) {
       app.innerHTML = `
@@ -1267,6 +1269,13 @@
           </div>
         </section>`;
       attachSearchForm();
+      return;
+    }
+
+    // 비밀 키워드 - 검색 대신 가격 계산기(calc 폴더)로 이동. 최근 검색어에도 안 남기고,
+    // replace로 이동해서 뒤로가기를 누르면 검색 결과가 아니라 원래 보던 화면으로 돌아감
+    if (query.trim() === CALC_KEYWORD) {
+      location.replace("calc/");
       return;
     }
 
