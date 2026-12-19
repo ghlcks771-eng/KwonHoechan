@@ -23,7 +23,7 @@
   html { -webkit-text-size-adjust: 100%; }
   [hidden] { display: none !important; }
   input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-  input[type=number] { -moz-appearance: textfield; }
+  input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: clip; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
@@ -115,14 +115,13 @@
 
   <!-- 2. 매체 상수 + 연작 상수표 -->
   <style>
-    .st-head, .st-row { display: grid; grid-template-columns: minmax(0,1fr) 64px 64px 44px; gap: 6px; align-items: center; }
+    .st-head, .st-row { display: grid; grid-template-columns: minmax(0,1fr) 72px 44px; gap: 6px; align-items: center; }
     .st-head { font-size: 13px; color: var(--graphite); padding-bottom: 6px; border-bottom: 1px solid var(--line); }
-    .st-head span:nth-child(2), .st-head span:nth-child(3) { text-align: right; }
+    .st-head span:nth-child(2) { text-align: right; padding-right: 6px; }
     .st-row { border-bottom: 1px solid var(--line); padding: 3px 0; }
     .st-row input { background: transparent; border-color: transparent; padding: 8px 6px; }
     .st-row input:focus { background: var(--paper); border-color: var(--accent); }
     .st-row input.num { text-align: right; font-family: var(--mono); }
-    .st-diff { text-align: right; font-family: var(--mono); font-size: 13px; color: var(--graphite); }
     .icon-btn { font: inherit; font-size: 18px; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 3px; background: transparent; color: var(--graphite); cursor: pointer; }
     .add-row { width: 100%; margin-top: 8px; }
     .acts { display: flex; gap: 8px; margin-top: 12px; }
@@ -137,7 +136,7 @@
     <details>
       <summary>연작 상수표</summary>
       <div class="panel">
-        <div class="st-head"><span>연작</span><span>상수</span><span>초상 대비</span><span></span></div>
+        <div class="st-head"><span>연작</span><span>상수</span><span></span></div>
         <div id="st-body"></div>
         <button type="button" class="icon-btn add-row" id="st-add" aria-label="줄 추가">+</button>
         <div class="acts">
@@ -224,13 +223,14 @@
   const OWNER = "ghlcks771-eng", REPO = "KwonHoechan", BRANCH = "calc-data", FILE = "calc-data.json";
 
   // ---------- 기본값 ----------
+  // 첫 줄(초상)만 실제 상수, 나머지는 첫 줄에 더하는 값
   const DEFAULT_SERIES = [
-    { name: "초상 · 천체 · 공간", a: 46 },
-    { name: "풍경", a: 51 },
-    { name: "타인의 드로잉", a: 51 },
-    { name: "타인의 풍경", a: 56 },
-    { name: "나무 부조", a: 46 },
-    { name: "그냥회화 (구성 · 언어메모)", a: 51 }
+    { name: "초상 · 천체 · 공간", v: 46 },
+    { name: "풍경", v: 5 },
+    { name: "타인의 드로잉", v: 5 },
+    { name: "타인의 풍경", v: 10 },
+    { name: "나무 부조", v: 0 },
+    { name: "그냥회화 (구성 · 언어메모)", v: 5 }
   ];
   const DEFAULT_INPUTS = { a: "46", hodang: "8", mode: "ho", hoNum: "12", hoType: "F", w: "", h: "", material: "" };
   const K = 800, THRESHOLD = 3000;
@@ -259,7 +259,18 @@
     if (!man) return rest.toLocaleString("ko-KR") + "원";
     return man.toLocaleString("ko-KR") + "만" + (rest ? " " + rest.toLocaleString("ko-KR") : "") + "원";
   };
-  const clone = list => list.map(s => ({ name: String(s.name ?? ""), a: s.a }));
+  const clone = list => list.map(s => ({ name: String(s.name ?? ""), v: s.v }));
+  // 예전 저장 형식(각 줄이 실제 상수 a)이면 첫 줄 기준 더하는 값으로 바꿔줌
+  const normalize = list => {
+    if (!Array.isArray(list) || !list.length) return null;
+    if (list.some(s => s && "v" in s)) return clone(list);
+    const b = num(list[0].a);
+    return list.map((s, i) => {
+      const n = num(s.a);
+      return { name: String(s.name ?? ""), v: i === 0 ? (isFinite(n) ? n : "") : (isFinite(n) && isFinite(b) ? Math.round((n - b) * 100) / 100 : "") };
+    });
+  };
+  const signed = v => v === "" || !isFinite(num(v)) ? "" : (num(v) >= 0 ? "+" : "") + num(v);
   const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
   const local = {
     get(k) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } },
@@ -269,7 +280,7 @@
 
   // ---------- 상태 ----------
   let inputs = { ...DEFAULT_INPUTS, ...(local.get("pc-inputs") || {}) };
-  let savedSeries = local.get("pc-series") || clone(DEFAULT_SERIES);
+  let savedSeries = normalize(local.get("pc-series")) || clone(DEFAULT_SERIES);
   let draft = clone(savedSeries);
   let tableType = inputs.hoType;
   let touched = false;
@@ -347,35 +358,28 @@
   }
 
   // ---------- 연작 상수표 ----------
-  const baseValue = () => {
-    const p = draft.find(s => String(s.name).includes("초상")) || draft[0];
-    return p ? num(p.a) : NaN;
-  };
-  const diffText = v => {
-    const b = baseValue(), n = num(v);
-    if (!isFinite(b) || !isFinite(n)) return "";
-    const d = Math.round((n - b) * 100) / 100;
-    return d === 0 ? "기준" : (d > 0 ? "+" : "") + d;
-  };
   function updateButtons() {
     const dirty = !same(draft, savedSeries);
     $("st-save").disabled = !dirty; $("st-cancel").disabled = !dirty;
   }
-  function refreshDiffs() {
-    [...$("st-body").children].forEach((row, i) => row.querySelector(".st-diff").textContent = diffText(draft[i].a));
-  }
   function renderSeries() {
-    $("st-body").innerHTML = draft.map(() =>
-      `<div class="st-row"><input type="text" aria-label="연작 이름"><input class="num" type="number" inputmode="decimal" step="any" aria-label="상수"><span class="st-diff"></span><button type="button" class="icon-btn" aria-label="줄 지우기">−</button></div>`
+    $("st-body").innerHTML = draft.map((_, i) =>
+      `<div class="st-row"><input type="text" aria-label="연작 이름"><input class="num" type="text" inputmode="decimal" aria-label="상수">${i === 0 ? "<span></span>" : '<button type="button" class="icon-btn" aria-label="줄 지우기">−</button>'}</div>`
     ).join("");
     [...$("st-body").children].forEach((row, i) => {
       const [name, val] = row.querySelectorAll("input");
-      name.value = draft[i].name; val.value = draft[i].a;
-      name.addEventListener("input", () => { draft[i].name = name.value; refreshDiffs(); updateButtons(); });
-      val.addEventListener("input", () => { draft[i].a = val.value === "" ? "" : num(val.value); refreshDiffs(); updateButtons(); });
-      row.querySelector("button").addEventListener("click", () => { draft.splice(i, 1); renderSeries(); updateButtons(); });
+      const show = () => { val.value = i === 0 ? draft[i].v : signed(draft[i].v); };
+      name.value = draft[i].name; show();
+      name.addEventListener("input", () => { draft[i].name = name.value; updateButtons(); });
+      val.addEventListener("input", () => {
+        const t = val.value.replace(/\s/g, "");
+        draft[i].v = t === "" || t === "+" || t === "-" ? "" : num(t);
+        updateButtons();
+      });
+      val.addEventListener("blur", show);
+      const del = row.querySelector("button");
+      if (del) del.addEventListener("click", () => { draft.splice(i, 1); renderSeries(); updateButtons(); });
     });
-    refreshDiffs();
   }
 
   // ---------- GitHub 저장 ----------
@@ -459,9 +463,9 @@
           local.set("pc-inputs", inputs);
           showInputs();
         }
-        if (Array.isArray(data.series)) {
+        if (Array.isArray(data.series) && data.series.length) {
           const wasClean = same(draft, savedSeries);
-          savedSeries = clone(data.series);
+          savedSeries = normalize(data.series) || savedSeries;
           local.set("pc-series", savedSeries);
           if (wasClean) { draft = clone(savedSeries); renderSeries(); }
           updateButtons();
@@ -500,7 +504,7 @@
     renderSizeTable();
   });
   $("st-add").addEventListener("click", () => {
-    draft.push({ name: "", a: "" }); renderSeries(); updateButtons();
+    draft.push({ name: "", v: "" }); renderSeries(); updateButtons();
     $("st-body").lastElementChild.querySelector("input").focus();
   });
   $("st-save").addEventListener("click", () => {
