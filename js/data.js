@@ -1070,8 +1070,12 @@ const EXHIBITIONS = [
       { thumb: "thumb/!zs2-3.jpg", image: "images/zs2-3.jpg", caption: { ko: "전시 전경 3", en: "Installation view 3" }, note: { ko: "", en: "" } },
       { thumb: "thumb/!zs2-4.jpg", image: "images/zs2-4.jpg", caption: { ko: "전시 전경 4", en: "Installation view 4" }, note: { ko: "", en: "" } },
       { thumb: "thumb/!zs2-5.jpg", image: "images/zs2-5.jpg", caption: { ko: "전시 전경 5", en: "Installation view 5" }, note: { ko: "", en: "" } },
-      { thumb: "thumb/!zs2-6.jpg", image: "images/zs2-6.jpg", caption: { ko: "전시 전경 6", en: "Installation view 6" }, note: { ko: "", en: "" } },
-      { thumb: "thumb/!zs2-7.jpg", image: "images/zs2-7.jpg", caption: { ko: "전시 전경 7", en: "Installation view 7" }, note: { ko: "", en: "" } }
+      { thumb: "thumb/!zs2-6.jpg", image: "images/zs2-6.jpg", caption: { ko: "좌측 벽", en: "Installation view 6" }, note: { ko: "", en: "" } },
+      { thumb: "thumb/!zs2-7.jpg", image: "images/zs2-7.jpg", caption: { ko: "정면 벽", en: "Installation view 7" }, note: { ko: "", en: "" } },
+      { thumb: "thumb/!zs2-8.jpg", image: "images/zs2-8.jpg", caption: { ko: "우측 벽", en: "Installation view 7" }, note: { ko: "", en: "" } },
+      { thumb: "thumb/!zs2-9.jpg", image: "images/zs2-9.jpg", caption: { ko: "후면 벽", en: "Installation view 7" }, note: { ko: "", en: "" } },
+      { thumb: "thumb/!zs2-10.jpg", image: "images/zs2-10.jpg", caption: { ko: "전체 그림", en: "Installation view 7" }, note: { ko: "", en: "" } },
+      { thumb: "thumb/!zs2-11.jpg", image: "images/zs2-11.jpg", caption: { ko: "전시 전경 6", en: "Installation view 7" }, note: { ko: "", en: "" } }
     ],
     works: []
   },  {
